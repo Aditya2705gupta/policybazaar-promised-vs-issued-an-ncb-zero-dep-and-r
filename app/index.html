@@ -1,24 +1,250 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Promised vs issued: an NCB, zero-dep and renewal add-on mismatch scorecard</title>
+  <title>Promised vs issued: a cover check before the customer pays</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --page: #f0f2f5; --panel: #fff; --text: #1c1e21; --text-2: #65676b; --line: #e4e6eb; --blue: #0866ff; }
+    /* Hub design master tokens (templates/design/tokens.css). Accent: marketplace blue. */
+    :root {
+      --font: "Figtree", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --bg: #f1f4f7; --surface: #fff; --surface-2: #e9eef2; --line: rgba(5, 54, 89, .1); --line-strong: #ccd3db;
+      --text: #0a1317; --text-2: #445564; --text-3: #5f6f7d;
+      --accent: #0b5cd5; --accent-ink: #fff; --accent-soft: #e4eefc;
+      --pos: #0d7a24; --pos-soft: #dff2e3; --warn: #753f07; --warn-soft: #fbf0d0; --neg: #b3112e; --neg-soft: #fbe3e6;
+      --heat: 233, 140, 8; --today: #a4b0bc; --track: #e1e6eb; --focus: #0064e0;
+      --stage: #0a1317; --on-stage: #fff; --on-stage-2: rgba(255, 255, 255, .64); --stage-line: rgba(255, 255, 255, .14); --stage-accent: #8db8f5;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .1), 0 2px 8px rgba(0, 0, 0, .1);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .1), 0 2px 12px rgba(0, 0, 0, .1);
+      --shadow-high: 0 2px 2px rgba(0, 0, 0, .1), 0 8px 24px rgba(0, 0, 0, .1);
+      --r-inner: 8px; --r-el: 12px; --r-con: 16px;
+      --panel: var(--surface); --bar: #26303d;
+      /* the website mock keeps the marketplace's own light look in both themes */
+      --pb-blue: #0b5cd5; --pb-ink: #1b2533; --pb-ink-2: #5b6676; --pb-line: #e2e6ec; --pb-bg: #f4f6fa;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111112; --surface: #1f1f22; --surface-2: #28292c; --line: rgba(242, 244, 246, .1); --line-strong: #494d53;
+      --text: #dfe2e5; --text-2: #b0b5bb; --text-3: #8f959d;
+      --accent: #4d8ff0; --accent-ink: #fff; --accent-soft: #19263a;
+      --pos: #5cc08f; --pos-soft: #16291e; --warn: #f2c00b; --warn-soft: #2e2711; --neg: #ff8a93; --neg-soft: #3a1d20;
+      --heat: 242, 160, 40; --today: #6f747c; --track: #2c2e33; --focus: #3e9efb; --stage: #000; --bar: #090b10;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 8px rgba(0, 0, 0, .2);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .2), 0 2px 12px rgba(0, 0, 0, .2);
+    }
     * { box-sizing: border-box; }
-    body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--text); background: var(--page); }
-    header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 12px; padding-top: 24px; }
-    h1 { font-size: 22px; margin: 0; flex: 1; }
-    .panel { background: var(--panel); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.12); padding: 20px; margin: 16px 0; }
-    .btn { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px system-ui, sans-serif; background: var(--line); cursor: pointer; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    footer { color: var(--text-2); font-size: 13px; padding-bottom: 32px; }
-    dialog { border: 0; border-radius: 10px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
+    button, select, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .num { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+    .topbar h1 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0; }
+    .topbar .sub { color: var(--text-2); font-size: 12px; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+    .topbar .actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-inner); height: 36px; padding: 0 16px; cursor: pointer; font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+    .btn:hover { background: var(--surface-2); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-accent:hover { background: var(--accent); filter: brightness(1.08); }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
+
+    .switch { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex: none; }
+    .switch .knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    @media (prefers-reduced-motion: no-preference) { .switch .knob { transition: transform .175s cubic-bezier(.24, 1, .4, 1); } }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+
+    /* the stage: the one dark band */
+    .stage { background: var(--stage); color: var(--on-stage); }
+    .stage .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 4px 12px; border: 1px solid var(--stage-line); border-radius: 99px; font-size: 12px; color: var(--on-stage-2); }
+    .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--stage-accent); }
+    .headline { font-size: 42px; line-height: 52px; font-weight: 400; letter-spacing: -.02em; margin: 0 0 24px; max-width: 540px; }
+    .stat { display: flex; align-items: center; gap: 14px; margin: 0; min-height: 52px; }
+    .stat b { font-size: 42px; line-height: 52px; font-weight: 400; letter-spacing: -.02em; color: var(--stage-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat span { font-size: 14px; font-weight: 500; }
+    .stat small { display: block; font-size: 12px; color: var(--on-stage-2); font-weight: 400; }
+    .story { background: var(--surface); color: var(--text); border-radius: var(--r-con); box-shadow: var(--shadow-med); padding: 20px 24px; display: grid; gap: 16px; }
+    .flow-row { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: start; }
+    .flow-row + .flow-row { border-top: 1px solid var(--line); padding-top: 16px; }
+    .flow-label { font-size: 12px; font-weight: 600; color: var(--text-2); padding-top: 4px; }
+    .flow-label.fix { color: var(--pos); }
+    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 12px; }
+    .flow li { position: relative; padding: 30px 12px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; flex: 1 1 0; min-width: 84px; max-width: 150px; }
+    .flow li::before { content: ""; position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); box-sizing: border-box; }
+    .flow li::after { content: ""; position: absolute; top: 11px; left: 30px; right: 6px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+    .flow li:last-child::after { display: none; }
+    .flow li.bad { color: var(--neg); } .flow li.bad::before { border-color: var(--neg); background: var(--neg-soft); }
+    .flow li.bad::after { background: var(--neg); opacity: .5; }
+    .flow li.new { font-weight: 700; } .flow li.new::before { background: var(--text); border-color: var(--text); }
+    .flow li.good { color: var(--pos); font-weight: 700; } .flow li.good::before { background: var(--pos); border-color: var(--pos); }
+    .flow-note { margin: 0 0 0 56px; font-size: 12px; color: var(--text-2); min-height: 16px; }
+
+    .switchbar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 32px 0 12px; }
+    .viewswitch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow-low); }
+    .viewswitch .side { color: var(--text-2); cursor: pointer; }
+    .viewswitch .side.on { color: var(--text); font-weight: 600; }
+    .live { margin: 0 0 20px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+    .live b { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #0d8626; box-shadow: 0 0 0 4px var(--pos-soft); }
+    main { padding-bottom: 64px; }
+    .side-tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; margin-bottom: 10px; background: var(--accent-soft); color: var(--accent); }
+    [data-theme="dark"] .side-tag { color: #9cc3ff; }
+    .team .side-tag { background: var(--surface-2); color: var(--text); }
+    h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 12px; }
+
+    /* customer side: the website mock first, the controls beside it */
+    .cust:not([hidden]) { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 48px; align-items: start; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-strong); border-radius: var(--r-inner); overflow: hidden; background: var(--surface); }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg label { padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .seg label + input + label { border-left: 1px solid var(--line-strong); }
+    .seg input:checked + label { background: var(--accent); color: var(--accent-ink); }
+    .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .ctl { margin: 0 0 14px; border: 0; padding: 0; }
+    .ctl legend, .lbl { font-weight: 600; font-size: 13px; color: var(--text-2); margin-bottom: 6px; display: block; padding: 0; }
+    .howto { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-el); box-shadow: var(--shadow-low); padding: 14px 16px 14px 64px; min-height: 72px; font-size: 15px; font-weight: 500; margin: 16px 0; }
+    .howto::before { content: ""; position: absolute; left: 16px; top: 16px; width: 36px; height: 36px; border-radius: 9px; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11l3 3L22 4'/%3E%3Cpath d='M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'/%3E%3C/svg%3E") center / 18px no-repeat; }
+    .howto b { display: block; font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+    [data-theme="dark"] .howto b { color: #9cc3ff; }
+    .compare { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-el); overflow: hidden; }
+    .compare th, .compare td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .compare th { font-size: 12px; color: var(--text-2); font-weight: 600; }
+    .compare tr:last-child td { border-bottom: 0; }
+    .compare .win { color: var(--pos); font-weight: 600; }
+
+    /* the website mock: a browser window with the marketplace's renewal review page, always light */
+    .browser { border: 1px solid #c9d0d9; border-radius: var(--r-el); overflow: hidden; background: var(--pb-bg); color: var(--pb-ink); box-shadow: var(--shadow-high); }
+    .b-chrome { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #e8ebef; border-bottom: 1px solid #d5dae1; }
+    .b-chrome i { width: 10px; height: 10px; border-radius: 50%; background: #c3c9d1; flex: none; }
+    .b-url { margin-left: 10px; flex: 1; background: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; color: #4a5361; }
+    .pb-bar { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--pb-line); }
+    .pb-logo { font-weight: 700; font-size: 19px; letter-spacing: -.01em; color: var(--pb-blue); }
+    .pb-crumb { font-size: 13px; color: var(--pb-ink-2); }
+    .pb-steps { margin-left: auto; display: flex; gap: 6px; font-size: 12px; color: var(--pb-ink-2); }
+    .pb-steps span.on { color: var(--pb-ink); font-weight: 700; }
+    .pb-body { padding: 18px; display: grid; gap: 12px; min-height: 520px; align-content: start; }
+    .pb-card { background: #fff; border: 1px solid var(--pb-line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+    .pb-card h3 { margin: 0; font-size: 18px; line-height: 24px; }
+    .pb-card h4 { margin: 0; font-size: 15px; }
+    .pb-card p { margin: 0; font-size: 13px; line-height: 18px; color: var(--pb-ink-2); }
+    .pb-rows { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .pb-rows th { text-align: left; font-size: 12px; color: var(--pb-ink-2); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--pb-line); }
+    .pb-rows td { padding: 8px; border-bottom: 1px solid var(--pb-line); vertical-align: top; }
+    .pb-rows tr:last-child td { border-bottom: 0; }
+    .pb-rows td:first-child { white-space: nowrap; }
+    .pb-rows tr.diff td { background: #fff7e0; }
+    .pb-rows tr.fixed td { background: #eef8ef; }
+    .chip { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+    .chip.same { background: #e3f3e4; color: #1f6b28; }
+    .chip.diff { background: #fdecc8; color: #7a4a00; }
+    .chip.upd { background: #dbe8fb; color: #0a3f91; }
+    .pb-note { background: #fff7e0; color: #6b4300; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 18px; }
+    .pb-bad { background: #fdecee; color: #8c1027; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 18px; }
+    .pb-bad b, .pb-ok b { display: block; font-size: 14px; margin-bottom: 2px; }
+    .pb-ok { background: #e7f5e9; color: #1f6b28; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 18px; }
+    .pb-price { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--pb-line); padding-top: 10px; }
+    .pb-price b { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .pb-price s { color: var(--pb-ink-2); margin-right: 8px; font-size: 14px; }
+    .pb-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pb-btn { border: 0; border-radius: 8px; padding: 11px 18px; font-weight: 700; font-size: 15px; background: var(--pb-blue); color: #fff; cursor: pointer; }
+    .pb-btn:disabled { background: #b8c4d6; cursor: not-allowed; }
+    .pb-btn.ghost { background: #fff; color: var(--pb-blue); border: 1.5px solid var(--pb-blue); }
+    .browser :focus-visible { outline: 2px solid var(--pb-blue); outline-offset: 2px; }
+    .pb-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .pb-more div { background: #fff; border: 1px solid var(--pb-line); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--pb-ink-2); }
+    .pb-more b { display: block; color: var(--pb-ink); font-size: 13px; }
+    @media (prefers-reduced-motion: no-preference) { .pulse { animation: nudge 1.6s ease-in-out infinite; } }
+    @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(11, 92, 213, .5); } 50% { box-shadow: 0 0 0 6px rgba(11, 92, 213, 0); } }
+
+    /* team side */
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-con); overflow: hidden; }
+    .panel + .panel { margin-top: 16px; }
+    .panel-bar { background: var(--bar); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel-bar span { font-weight: 400; opacity: .8; }
+    .panel-body { padding: 18px; }
+    .src-note { margin: 0 0 16px; padding: 8px 10px; background: var(--warn-soft); color: var(--warn); border-radius: var(--r-inner); font-size: 13px; min-height: 36px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 16px 36px; align-items: flex-start; margin-bottom: 18px; }
+    input[type=range] { width: 280px; max-width: 100%; accent-color: var(--accent); }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+    .kpi { padding: 14px 14px 4px 0; min-width: 0; }
+    .kpi + .kpi { padding-left: 16px; border-left: 1px solid var(--line); }
+    .kpi .label { font-size: 13px; color: var(--text-2); }
+    .kpi b { display: block; font-size: 29px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .meter { display: grid; gap: 4px; margin: 6px 0; font-size: 12px; color: var(--text-2); }
+    .meter div { display: grid; grid-template-columns: 74px 1fr 40px; align-items: center; gap: 8px; }
+    .meter i { display: block; height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+    .meter i s { display: block; height: 100%; background: var(--today); }
+    .meter div:first-child i s { background: var(--accent); }
+    .meter em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+    .sub { color: var(--text-2); font-size: 12px; }
+    .heat { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 13px; }
+    .heat th { font-size: 12px; font-weight: 600; color: var(--text-2); text-align: left; padding: 4px 6px; }
+    .heat th.n { text-align: center; }
+    .heat td { text-align: center; padding: 9px 4px; border-radius: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .heat td.na { color: var(--text-3); font-weight: 400; }
+    .heat td.ins { text-align: left; font-weight: 600; background: none; }
+    .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); margin-top: 8px; }
+    .legend i { width: 16px; height: 12px; border-radius: 3px; }
+    .list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; }
+    .list-head h2 { margin: 0; }
+    .list-head p { margin: 0; color: var(--text-2); font-size: 13px; }
+    .table-wrap { max-height: 560px; overflow: auto; min-height: 200px; }
+    table.q { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table.q th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+    table.q td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.q td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin: 0 4px 3px 0; white-space: nowrap; background: var(--surface-2); color: var(--text); }
+    .badge.red { background: var(--neg-soft); color: var(--neg); }
+    .badge.amber { background: var(--warn-soft); color: var(--warn); }
+    .badge.green { background: var(--pos-soft); color: var(--pos); }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); }
+    [data-theme="dark"] .badge.blue { color: #9cc3ff; }
+    .empty { color: var(--text-2); padding: 24px 0; text-align: center; }
+    .verify p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
+    .verify ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .verify li { margin-bottom: 4px; }
+    .verify a { color: var(--accent); font-weight: 600; }
+    [data-theme="dark"] .verify a { color: #9cc3ff; }
+    dialog { background: var(--panel); color: var(--text); border: 0; border-radius: var(--r-con); padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-shadow: var(--shadow-high); }
     dialog dt { font-weight: 600; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    @media (max-width: 1000px) { .stage .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 40px; padding-bottom: 40px; } .headline { font-size: 32px; line-height: 40px; } }
+    @media (max-width: 1060px) { .cust:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 24px; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi:nth-child(3) { padding-left: 0; border-left: 0; } }
+    @media (max-width: 760px) {
+      .stats { grid-template-columns: 1fr; }
+      .kpi + .kpi { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .hide-sm { display: none; }
+      table.q td, table.q th { padding: 8px 4px; }
+      .pb-steps { display: none; }
+      .pb-more { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 12px; }
+      .topbar .sub { display: none; }
+      .topbar .actions { margin-left: 0; width: 100%; }
+      .stat { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .stat b { font-size: 32px; line-height: 40px; }
+      .flow li { min-width: 72px; }
+      .flow-note { margin-left: 0; }
+      .viewswitch { gap: 8px; padding: 8px 12px; font-size: 13px; }
+      .viewswitch .side { white-space: nowrap; }
+      .panel-body { padding: 12px; }
+      .pb-body { padding: 10px; min-height: 0; }
+      .pb-card { padding: 12px; }
+      .pb-rows th, .pb-rows td { padding: 6px 4px; }
+      .compare th, .compare td { padding: 8px 10px; }
+      .heat { font-size: 12px; border-spacing: 2px; }
+    }
   </style>
   <script>
     // Live site only (*.vercel.app): the data comes from /api/data and usage goes to PostHog. Locally and in
@@ -40,44 +266,395 @@
       };
       document.head.append(s);
     }
+    document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   </script>
 </head>
 <body>
-  <header>
-    <h1>Promised vs issued: an NCB, zero-dep and renewal add-on mismatch scorecard</h1>
-    <button class="btn" id="about">About</button>
-    <button class="btn btn-blue" id="g-start">Guide me</button>
+  <header class="topbar">
+    <div class="wrap">
+      <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <h1>Promised vs issued</h1>
+      <span class="sub">Prototype for Policybazaar renewals, synthetic data</span>
+      <div class="actions">
+        <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
+        <button class="btn btn-accent" id="g-start">Guide me</button>
+        <button class="btn" id="about">About</button>
+      </div>
+    </div>
   </header>
-  <main>
-    <section class="panel" id="app">
-      <!-- The prototype: one screen, real inputs that recompute results from the data in this folder. -->
-    </section>
-  </main>
+
+  <section class="stage" aria-label="The finding">
+    <div class="wrap">
+      <div>
+        <p class="kicker">Car and health renewals, November 2026 sample</p>
+        <h2 class="headline">Show the customer what will be issued before they pay</h2>
+        <p class="stat"><b id="h-rate">&nbsp;</b><span>policies per 1,000 issued with a different NCB, cover, add-on or date<small id="h-sub">&nbsp;</small></span></p>
+      </div>
+      <section class="story" aria-label="The problem and the fix">
+        <div class="flow-row">
+          <span class="flow-label">Today</span>
+          <ol class="flow">
+            <li>Advisor types NCB and add-ons</li><li>Customer pays on a summary</li><li>Insurer issues something else</li><li class="bad">Found at claim time</li>
+          </ol>
+        </div>
+        <div class="flow-row">
+          <span class="flow-label fix">Fix</span>
+          <ol class="flow">
+            <li>Advisor types NCB and add-ons</li><li class="new">Check against quote, last policy and risk score</li><li>Customer confirms each change</li><li class="good">Issued as agreed</li>
+          </ol>
+        </div>
+        <p class="flow-note" id="flow-note"></p>
+      </section>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="switchbar">
+      <div class="viewswitch">
+        <span class="side side-c on" data-view="cust">Customer view</span>
+        <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the Policybazaar team view"><span class="knob"></span></button>
+        <span class="side side-t" data-view="team">Policybazaar team view</span>
+      </div>
+    </div>
+    <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">A customer reviews their renewal before paying.</span></p>
+
+    <main>
+      <section class="cust" id="cust" aria-labelledby="cust-title">
+        <div class="browser">
+          <div class="b-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="b-url">policybazaar.com</span></div>
+          <div class="pb-bar"><span class="pb-logo">policybazaar</span><span class="pb-crumb" id="crumb">Renewal</span>
+            <span class="pb-steps" aria-hidden="true"><span>Details</span><span>›</span><span class="on" id="st-review">Review</span><span>›</span><span id="st-pay">Payment</span></span></div>
+          <div class="pb-body" id="screen" aria-live="polite"></div>
+        </div>
+        <div>
+          <span class="side-tag">Customer view</span>
+          <h2 id="cust-title">Three real cases from the November queue</h2>
+          <fieldset class="ctl">
+            <legend>Case</legend>
+            <div class="seg" id="cases">
+              <input type="radio" name="case" id="case-ncb" value="ncb" checked><label for="case-ncb">Car, NCB</label>
+              <input type="radio" name="case" id="case-zd" value="zd"><label for="case-zd">Car, zero-dep</label>
+              <input type="radio" name="case" id="case-add" value="add"><label for="case-add">Health, add-on</label>
+            </div>
+          </fieldset>
+          <fieldset class="ctl">
+            <legend>Version of the page</legend>
+            <div class="seg">
+              <input type="radio" name="mode" id="m-new" value="new" checked><label for="m-new">With the cover check</label>
+              <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today</label>
+            </div>
+          </fieldset>
+          <div class="howto" id="howto" aria-live="polite"></div>
+          <table class="compare" aria-label="Today against the cover check, this case">
+            <thead><tr><th>This case</th><th>Today</th><th>With the check</th></tr></thead>
+            <tbody id="compare"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="team" id="team" aria-labelledby="t-title" hidden>
+        <span class="side-tag">Policybazaar team view</span>
+        <div class="panel">
+          <div class="panel-bar">Promised vs issued scorecard, November 2026 <span id="updated">internal</span></div>
+          <div class="panel-body">
+            <h2 id="t-title">How many policies differ from what was agreed, and how many the check stops</h2>
+            <p class="src-note" id="src-note">Synthetic, not Policybazaar data.</p>
+            <div class="controls">
+              <fieldset class="ctl">
+                <legend>Product</legend>
+                <div class="seg">
+                  <input type="radio" name="prod" id="pr-all" value="all" checked><label for="pr-all">All</label>
+                  <input type="radio" name="prod" id="pr-motor" value="motor"><label for="pr-motor">Car</label>
+                  <input type="radio" name="prod" id="pr-health" value="health"><label for="pr-health">Health</label>
+                </div>
+              </fieldset>
+              <div>
+                <label class="lbl" for="pct">Re-confirm the riskiest <span id="pct-v">10</span>% of proposals</label>
+                <input type="range" id="pct" min="0" max="20" step="1" value="10">
+                <div class="sub">Block rules always run first</div>
+              </div>
+            </div>
+            <div class="stats">
+              <div class="kpi"><div class="label">Mismatches per 1,000 issued</div><b id="k-left">–</b>
+                <div class="meter"><div><span>With check</span><i><s id="bar-left"></s></i><em id="v-left"></em></div><div><span>Today</span><i><s id="bar-today"></s></i><em id="v-today"></em></div></div></div>
+              <div class="kpi"><div class="label">Caught before issuance</div><b id="k-caught">–</b><div class="sub" id="n-caught"></div></div>
+              <div class="kpi"><div class="label">Re-confirmations</div><b id="k-calls">–</b><div class="sub" id="n-calls"></div></div>
+              <div class="kpi"><div class="label">Rupees kept from customers</div><b id="k-rs">–</b><div class="sub" id="n-rs"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-bar">Insurer x field, mismatches per 1,000 issued <span>November 2026</span></div>
+          <div class="panel-body">
+            <table class="heat" aria-label="Mismatches per 1,000 issued policies by insurer and field">
+              <thead><tr><th>Insurer</th><th class="n">NCB</th><th class="n">Zero-dep</th><th class="n">Add-ons</th><th class="n">Dates</th><th class="n">Any field</th></tr></thead>
+              <tbody id="heat"></tbody>
+            </table>
+            <div class="legend"><span>Fewer</span><i style="background:rgba(var(--heat),.1)"></i><i style="background:rgba(var(--heat),.4)"></i><i style="background:rgba(var(--heat),.75)"></i><span>More</span><span id="heat-note"></span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-bar">Pre-issuance flag queue <span>internal</span></div>
+          <div class="panel-body">
+            <div class="list-head"><h2 id="q-title">Flags</h2><p id="q-progress"></p></div>
+            <div class="table-wrap">
+              <table class="q">
+                <thead><tr><th>Proposal</th><th class="hide-sm">Insurer</th><th>Check</th><th>Why flagged</th><th class="hide-sm">Issued without the check</th><th class="n">At risk</th><th class="hide-sm n">Days to issue</th><th>Action</th></tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+              <p class="empty" id="empty" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-bar">Check the numbers <span>source</span></div>
+          <div class="panel-body verify">
+            <p>The sample proposals and policies are in the CSV files; these SQL queries produce every number on this page.</p>
+            <ul>
+              <li><a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/sql/queries.sql#L7-L55" target="_blank" rel="noopener">Mismatch detection and scorecard SQL</a> (proposal-to-policy join, one row per field, rupee impact)</li>
+              <li><a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/sql/queries.sql#L220-L274" target="_blank" rel="noopener">Capture curve SQL</a> (block rules, then the riskiest proposals re-confirmed)</li>
+              <li><a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/sql/queries.sql#L276-L352" target="_blank" rel="noopener">Flag queue SQL</a> and <a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/sql/queries.sql#L57-L99" target="_blank" rel="noopener">insurer x field heatmap SQL</a></li>
+              <li><a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/data/proposals.csv" target="_blank" rel="noopener">data/proposals.csv</a>, <a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/data/policies.csv" target="_blank" rel="noopener">data/policies.csv</a>, <a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/data/prior_policies.csv" target="_blank" rel="noopener">data/prior_policies.csv</a>, <a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/data/risk_scores.csv" target="_blank" rel="noopener">data/risk_scores.csv</a> (the model's score) and <a href="https://github.com/Aditya2705gupta/policybazaar-promised-vs-issued-an-ncb-zero-dep-and-r/blob/main/data/assumptions.csv" target="_blank" rel="noopener">data/assumptions.csv</a> (rupee assumptions)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <dialog id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Promised vs issued: an NCB, zero-dep and renewal add-on mismatch scorecard</h2>
+    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Show the customer what will be issued before they pay</h2>
     <dl id="intro-body"></dl>
-    <form method="dialog" style="margin-top:16px"><button class="btn btn-blue">Try it</button></form>
+    <form method="dialog" style="margin-top:16px"><button class="btn btn-accent">Try it</button></form>
   </dialog>
   <script>
     // Intro dialog from project.json (copied next to this page by check.sh); shown once per browser.
     const intro = document.getElementById("intro");
     fetch("project.json").then((r) => r.json()).then(({ intro: i }) => {
       const rows = [["The problem", i.problem], ["Evidence", i.evidence], ["What this does", i.solution], ["Try first", i.tryFirst]];
-      document.getElementById("intro-body").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd></dd>`).join("");
+      document.getElementById("intro-body").innerHTML = rows.map(() => "<dt></dt><dd></dd>").join("");
+      document.querySelectorAll("#intro-body dt").forEach((dt, n) => (dt.textContent = rows[n][0]));
       document.querySelectorAll("#intro-body dd").forEach((dd, n) => (dd.textContent = rows[n][1]));
-      if (!localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
+      if (!navigator.webdriver && !localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
     }).catch(() => {});
     document.getElementById("about").onclick = () => intro.showModal();
 
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const rs = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+    const day = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const list = (s) => (s ? s.split("|").join(", ") : "None");
+    const FIELD = { ncb: "NCB", zero_dep: "Zero-dep", addons: "Add-ons", dates: "Cover starts" };
+    const PRODUCT = { motor_renewal: "Car renewal", motor_port: "Car, switching insurer", health_renewal: "Health renewal" };
+    let Q = [], CUBE = [], CURVE = [], A = {}, CASES = {};
+
+    // ---- Customer view: the renewal review page, with and without the cover check. ----
+    let mode = "new", which = "ncb", s = 0, fixed = false;
+    function caseInfo(r) {
+      const car = r.product !== "health_renewal";
+      const rows = car
+        ? [["NCB", `${r.ncb_promised}%`], ["Zero-dep", r.zero_dep_promised], ["Add-ons", list(r.addons_promised)], ["Cover starts", day(r.start_promised)]]
+        : [["Add-ons", list(r.addons_promised)], ["Cover starts", day(r.start_promised)]];
+      const out = { car, rows, title: car ? "Car insurance renewal" : "Health insurance renewal",
+        sub: car ? `${PRODUCT[r.product]}, ${r.insurer}, car ${r.vehicle_age} years old` : `${r.insurer}, family floater` };
+      if (r.field === "ncb") {
+        const extra = Math.round((r.od_premium * (r.ncb_issued - r.ncb_eligible)) / 100 / 10) * 10;
+        Object.assign(out, { row: "NCB", will: `${r.ncb_eligible}% (your last policy)`, newPremium: r.premium_quoted + extra,
+          fix: `Use ${r.ncb_eligible}% from my last policy`, checked: "Checked against your last policy",
+          note: `Your last policy shows ${r.ncb_eligible}% NCB, not ${r.ncb_promised}%. If ${r.ncb_promised}% is issued, the insurer can ask for the difference and refuse an own-damage claim.`,
+          later: `The insurer finds ${r.ncb_eligible}% NCB on the last policy. It asks for ${rs(extra)} more and can refuse the own-damage claim.` });
+      } else if (r.field === "zero_dep") {
+        Object.assign(out, { row: "Zero-dep", will: "No", newPremium: r.premium_issued, fix: "Continue without zero-dep",
+          checked: `Checked with ${r.insurer} before payment`,
+          note: `${r.insurer} does not issue zero-dep on this car (${r.vehicle_age} years old). You can continue without it or pick another plan.`,
+          later: `The policy came without zero-dep. Depreciation is cut from the claim: about ${rs(A.avg_depreciation_cut)} on an average claim.` });
+      } else {
+        const missing = r.addons_promised.split("|").filter((x) => !(r.addons_issued || "").split("|").includes(x));
+        Object.assign(out, { row: "Add-ons", will: list(r.addons_issued), newPremium: r.premium_issued, fix: `Renew without ${missing.join(", ")}`,
+          checked: `Checked with ${r.insurer} before payment`,
+          note: `${r.insurer} has removed ${missing.join(", ")} from this renewal. Nothing is taken off without your yes.`,
+          later: `${missing.join(", ")} is missing from the renewed policy. It was removed without asking.` });
+      }
+      return out;
+    }
+    function render() {
+      const r = CASES[which], c = caseInfo(r);
+      let html = "";
+      $("crumb").textContent = c.car ? "Car insurance › Renewal" : "Health insurance › Renewal";
+      $("st-review").classList.toggle("on", s === 0); $("st-pay").classList.toggle("on", s === 1);
+      const head = `<div class="pb-card"><h3>${c.title}</h3><p>${esc(c.sub)}</p>`;
+      if (mode === "today" && s === 0) {
+        html = `${head}<table class="pb-rows"><thead><tr><th>Your plan</th><th></th></tr></thead><tbody>
+          ${c.rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table>
+          <div class="pb-price"><span>Premium</span><b>${rs(r.premium_quoted)}</b></div>
+          <div class="pb-btns"><button class="pb-btn pulse" id="c-pay">Pay ${rs(r.premium_quoted)}</button></div></div>`;
+      } else if (mode === "today") {
+        html = `<div class="pb-ok"><b>Payment successful</b>Your policy will be emailed to you.</div>
+          <div class="pb-bad"><b>Later, at claim time</b>${esc(c.later)}</div>`;
+      } else if (s === 0) {
+        const price = fixed ? (c.newPremium !== r.premium_quoted ? `<s>${rs(r.premium_quoted)}</s>${rs(c.newPremium)}` : rs(c.newPremium)) : rs(r.premium_quoted);
+        html = `${head}<h4>Confirm your cover</h4><p>${esc(c.checked)}</p>
+          <table class="pb-rows"><thead><tr><th>Cover</th><th>You agreed</th><th>Will be issued</th><th></th></tr></thead><tbody>
+          ${c.rows.map(([k, v]) => k === c.row
+            ? `<tr class="${fixed ? "fixed" : "diff"}"><td>${k}</td><td>${esc(v)}</td><td>${esc(c.will)}</td><td><span class="chip ${fixed ? "upd" : "diff"}">${fixed ? "Confirmed" : "Changed"}</span></td></tr>`
+            : `<tr><td>${k}</td><td>${esc(v)}</td><td>${esc(v)}</td><td><span class="chip same">Same</span></td></tr>`).join("")}</tbody></table>
+          ${fixed ? "" : `<div class="pb-note">${esc(c.note)}</div><div class="pb-btns"><button class="pb-btn ghost pulse" id="c-fix">${esc(c.fix)}</button></div>`}
+          <div class="pb-price"><span>Premium</span><b>${price}</b></div>
+          <div class="pb-btns"><button class="pb-btn${fixed ? " pulse" : ""}" id="c-pay"${fixed ? "" : " disabled"}>Confirm cover and pay ${rs(fixed ? c.newPremium : r.premium_quoted)}</button></div></div>`;
+      } else {
+        html = `<div class="pb-ok"><b>Policy issued as confirmed</b>What you agreed and what ${esc(r.insurer)} issued now match, so nothing changes at claim time.</div>`;
+      }
+      html += `<div class="pb-more" aria-hidden="true"><div><b>Claims help</b>24x7 helpline</div><div><b>Documents</b>Policy copy on email</div><div><b>Renewal reminder</b>Before expiry</div></div>`;
+      $("screen").innerHTML = html;
+      if ($("c-fix")) $("c-fix").onclick = () => { fixed = true; track("feature_used", { feature: "confirm_change", case: which }); render(); };
+      if ($("c-pay")) $("c-pay").onclick = () => { s = 1; track("step_done", { step: "pay", mode, case: which }); render(); };
+      $("compare").innerHTML = [["Difference found", "At claim time", "Before paying"],
+        ["What the customer gets", "A surprise", "One line to confirm"],
+        ["Expected cost to the customer", rs(r.rupee_impact), rs(0)]]
+        .map(([k, a, b]) => `<tr><td>${k}</td><td>${a}</td><td class="win">${b}</td></tr>`).join("");
+      const tip = mode === "today"
+        ? (s === 0 ? `This is the page today: a summary and a pay button. Tap "Pay ${rs(r.premium_quoted)}".` : "The difference shows up only at claim time. Try another case above, or flip the switch to the team view.")
+        : s === 0 ? (fixed ? `The change is confirmed. Tap "Confirm cover and pay".` : `The check found one change. Tap "${c.fix}".`)
+        : `Issued as agreed. Now tap "Today" above to see the same case without the check.`;
+      $("howto").innerHTML = "<b>How to try it</b>";
+      $("howto").append(tip);
+    }
+    function restart() { s = 0; fixed = false; render(); }
+    document.querySelectorAll("input[name=mode]").forEach((x) => (x.onchange = () => { mode = x.value; track("step_done", { step: `mode_${mode}` }); restart(); }));
+    document.querySelectorAll("input[name=case]").forEach((x) => (x.onchange = () => { which = x.value; track("step_done", { step: `case_${which}` }); restart(); }));
+
+    // ---- One switch between the customer view (default) and the team view. ----
+    function showView(v) {
+      const team = v === "team";
+      $("cust").hidden = team; $("team").hidden = !team;
+      $("viewtoggle").setAttribute("aria-checked", team);
+      document.querySelector(".side-c").classList.toggle("on", !team);
+      document.querySelector(".side-t").classList.toggle("on", team);
+      $("live-hint").textContent = team ? "Move the slider or pick a product: the rates, the heatmap and the queue recompute." : "A customer reviews their renewal before paying.";
+      track("feature_used", { feature: "switch_view", view: v });
+    }
+    $("viewtoggle").onclick = () => showView($("team").hidden ? "team" : "cust");
+    document.querySelectorAll(".viewswitch .side").forEach((e) => (e.onclick = () => showView(e.dataset.view)));
+    if (location.hash === "#team") showView("team");
+
+    function setTheme(dark) {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      $("themetoggle").setAttribute("aria-checked", dark);
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    }
+    $("themetoggle").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
+    setTheme(document.documentElement.dataset.theme === "dark");
+
+    // ---- Team view. Same rules as capture_curve in queries.sql: block rules, then the top pct% of the month by risk. ----
+    const decision = {};
+    const prod = () => document.querySelector("input[name=prod]:checked").value;
+    const inProd = (p, f = prod()) => f === "all" || (f === "health") === (p === "health_renewal");
+    function team() {
+      const pct = +$("pct").value, f = prod();
+      $("pct-v").textContent = pct;
+      const nov = CUBE.filter((r) => r.month === "2026-11");
+      const monthN = nov.reduce((a, r) => a + r.issued, 0);
+      const k = Math.floor((monthN * pct) / 100);
+      const cube = nov.filter((r) => inProd(r.product, f));
+      const issued = cube.reduce((a, r) => a + r.issued, 0), bad = cube.reduce((a, r) => a + r.policies_mismatched, 0);
+      const atStake = cube.reduce((a, r) => a + r.rupee_impact, 0);
+      const flags = Q.filter((r) => inProd(r.product, f) && (r.action === "block" || r.rk <= k));
+      const hit = flags.filter((r) => r.mismatch);
+      const today = (1000 * bad) / issued, left = (1000 * (bad - hit.length)) / issued;
+      $("k-left").textContent = left.toFixed(1);
+      $("v-left").textContent = left.toFixed(1); $("v-today").textContent = today.toFixed(1);
+      $("bar-left").style.width = `${(100 * left) / today}%`; $("bar-today").style.width = "100%";
+      $("k-caught").textContent = `${Math.round((100 * hit.length) / bad)}%`;
+      $("n-caught").textContent = `${hit.length} of ${bad} mismatched policies`;
+      $("k-calls").textContent = flags.length.toLocaleString("en-IN");
+      $("n-calls").textContent = `${((100 * flags.length) / issued).toFixed(1)}% of proposals, about ${rs(flags.length * A.reconfirm_cost_rs)} of agent time`;
+      const kept = hit.reduce((a, r) => a + r.rupee_impact, 0);
+      $("k-rs").textContent = rs(kept);
+      $("n-rs").textContent = `of ${rs(atStake)} expected cost in mismatched policies`;
+
+      // heatmap: mismatches per 1,000 policies the field applies to
+      const ins = [...new Set(CUBE.map((r) => r.insurer))].sort();
+      const cells = ins.map((i) => {
+        const rows = cube.filter((r) => r.insurer === i);
+        const all = rows.reduce((a, r) => a + r.issued, 0), car = rows.filter((r) => r.product !== "health_renewal").reduce((a, r) => a + r.issued, 0);
+        const per = (fld, n) => (n ? (1000 * rows.reduce((a, r) => a + r[fld], 0)) / n : null);
+        return [i, per("ncb", car), per("zero_dep", car), per("addons", all), per("dates", all), per("policies_mismatched", all)];
+      });
+      const max = Math.max(...cells.flatMap((c) => c.slice(1, 5)).filter((v) => v != null), 1);
+      $("heat").innerHTML = cells.map((c) => `<tr><td class="ins">${c[0]}</td>${c.slice(1).map((v, n) => v == null ? '<td class="na">n/a</td>'
+        : `<td style="background:rgba(var(--heat),${(0.06 + 0.69 * Math.min(v / max, 1)).toFixed(2)})">${v.toFixed(1)}</td>`).join("")}</tr>`).join("");
+      $("heat-note").textContent = f === "health" ? "NCB and zero-dep apply to car policies only" : "NCB and zero-dep per 1,000 car policies";
+
+      // queue: block first, then by risk rank
+      const q = flags.slice().sort((a, b) => (a.action === b.action ? (a.rk ?? 0) - (b.rk ?? 0) || b.rupee_impact - a.rupee_impact : a.action === "block" ? -1 : 1));
+      const done = q.filter((r) => decision[r.proposal_id]).length;
+      $("q-title").textContent = `${q.length.toLocaleString("en-IN")} flags`;
+      $("q-progress").textContent = `${done} re-confirmed${q.length > 50 ? ", showing the first 50" : ""}`;
+      $("rows").innerHTML = q.slice(0, 50).map((r) => {
+        const d = decision[r.proposal_id];
+        const act = d ? (r.mismatch ? '<span class="badge green">Fixed before issue</span>' : '<span class="badge">No change</span>')
+          : `<button class="btn btn-sm btn-accent reconfirm" data-id="${r.proposal_id}">Re-confirm</button>`;
+        const key = r.mismatch ? `${FIELD[r.field]}: ${esc(r.promised)} → ${esc(r.issued)}${r.fields > 1 ? ` <span class="sub">+${r.fields - 1} more</span>` : ""}` : '<span class="sub">Issued as agreed</span>';
+        return `<tr><td>${r.proposal_id}<div class="sub">${PRODUCT[r.product]}</div></td><td class="hide-sm">${r.insurer}</td>
+          <td>${r.action === "block" ? '<span class="badge amber">Block</span>' : '<span class="badge blue">Warn</span>'}</td>
+          <td>${esc(r.reason)}</td><td class="hide-sm">${key}</td><td class="n">${r.mismatch ? rs(r.rupee_impact) : "–"}</td>
+          <td class="hide-sm n">${r.days_to_issue}</td><td>${act}</td></tr>`;
+      }).join("");
+      $("empty").hidden = q.length > 0;
+      $("empty").textContent = "No flags. Move the slider to the right to re-confirm more proposals.";
+      document.querySelectorAll("#rows .reconfirm").forEach((b) => (b.onclick = () => {
+        decision[b.dataset.id] = true;
+        track("feature_used", { feature: "reconfirm" });
+        team();
+      }));
+    }
+    $("pct").addEventListener("input", team);
+    $("pct").addEventListener("change", () => track("step_done", { step: "reconfirm_share", pct: +$("pct").value }));
+    document.querySelectorAll("input[name=prod]").forEach((x) => x.addEventListener("change", () => { team(); track("feature_used", { feature: "product_filter", product: x.value }); }));
+
+    loadData().then((d) => {
+      Q = d.views.flag_queue; CUBE = d.views.mismatch_cube; CURVE = d.views.capture_curve;
+      d.views.assumptions.forEach((a) => (A[a.name] = +a.value));
+      const first = (f) => Q.filter(f).sort((a, b) => (a.rk ?? 0) - (b.rk ?? 0))[0];
+      CASES = {
+        ncb: first((r) => r.action === "block" && r.field === "ncb" && r.product === "motor_renewal" && r.ncb_promised === 25 && r.ncb_eligible === 20),
+        zd: first((r) => r.action === "warn" && r.field === "zero_dep" && r.mismatch),
+        add: first((r) => r.action === "warn" && r.field === "addons" && r.product === "health_renewal" && r.mismatch),
+      };
+      const c0 = CURVE.find((c) => c.pct === 0), c10 = CURVE.find((c) => c.pct === 10);
+      $("h-rate").textContent = `${c0.per_1000} → ${c10.left_per_1000}`;
+      $("h-sub").textContent = `today, and with the check: block rules plus re-confirming the riskiest 10% (${c10.caught_share}% caught before issuance, synthetic)`;
+      $("flow-note").textContent = `Synthetic November: ${c0.issued.toLocaleString("en-IN")} car and health renewals across six made-up insurers. Error rates and rupee values are assumptions.`;
+      $("src-note").textContent = `Synthetic, not Policybazaar data: ${c0.issued.toLocaleString("en-IN")} proposals in November 2026 (the model's test month), shaped to dated public complaints about NCB, zero-dep, add-ons and dates. Insurers A to F are made up; rupee values come from the assumptions file.`;
+      $("updated").textContent = d.fetched_at ? `Data last updated ${day(d.fetched_at.slice(0, 10))}` : "Synthetic sample, Sep to Nov 2026";
+      render();
+      team();
+    }).catch(() => {
+      $("screen").innerHTML = '<div class="pb-bad">Could not load the sample data. Reload the page; if it keeps failing, run ./check.sh to rebuild data.json.</div>';
+    });
   </script>
   <script src="guide.js"></script>
   <script>
-    // Step-by-step guide ("Prototype page layout" item 8 in build_project.md): one step per tap of the main
-    // journey, then the view switch and "Check the numbers". See the top of guide.js for the step format.
+    // ---- Guide: one step at a time, it rings the next thing to tap and moves on when the visitor does it. ----
     Guide.init({
-      reset: () => {},
-      steps: [],
+      reset: () => { showView("cust"); $("m-new").checked = true; mode = "new"; $("case-ncb").checked = true; which = "ncb";
+        $("pct").value = 10; $("pr-all").checked = true; Object.keys(decision).forEach((k) => delete decision[k]);
+        if (Q.length) { restart(); team(); } },
+      steps: [
+        { el: "#c-fix", text: "Tap the button under the yellow note", why: "The check found the NCB typed above what the last policy shows.", done: () => mode === "new" && fixed },
+        { el: "#c-pay", text: "Tap \"Confirm cover and pay\"", why: "The customer pays the right premium, so nothing changes at claim time.", done: () => mode === "new" && s === 1 },
+        { el: "label[for=m-today]", text: "Now tap \"Today\" to compare", why: "The same case on the page as it works today.", done: () => mode === "today" },
+        { el: "#c-pay", text: "Tap the \"Pay\" button", why: "Today the difference shows up only at claim time.", done: () => mode === "today" && s === 1 },
+        { el: "label[for=case-zd]", text: "Pick \"Car, zero-dep\"", why: "Zero-dep agreed on an older car, which the insurer will not issue.", done: () => which === "zd" },
+        { el: "#viewtoggle", text: "Flip this switch to the Policybazaar team view", why: "The scorecard and the queue that feed the check.", done: () => !$("team").hidden },
+        { el: "#pct", text: "Drag the re-confirm slider", why: "More re-confirmations catch more, at the cost of agent time and a slower issue.", done: () => +$("pct").value !== 10 },
+        { el: "label[for=pr-health]", text: "Pick \"Health\"", why: "Add-ons and dates drift on renewals, at two insurers more than the rest.", done: () => prod() === "health" },
+        { el: "#rows .reconfirm", text: "Tap \"Re-confirm\" on the first flag", why: "A person confirms every flag; nothing is cancelled or repriced on a score alone.", done: () => Object.keys(decision).length > 0 },
+        { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
+      ],
     });
   </script>
 </body>

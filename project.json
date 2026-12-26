@@ -1,23 +1,29 @@
 {
-  "track": "REPLACE: product or data",
+  "track": "data",
   "teardown": "phone",
   "dataSource": {
-    "kind": "REPLACE: live, api, kaggle or synthetic",
-    "urls": [],
-    "why": ""
+    "kind": "synthetic",
+    "urls": [
+      "https://www.tribuneindia.com/news/ludhiana/policybazaar-in-soup-over-misleading-offer-while-issuing-motor-insurance-to-ludhiana-man/"
+    ],
+    "why": "Promised-vs-issued policy terms (NCB %, zero-dep, add-ons) are internal sales and issuance records with no public source, and the App Store review feed is now disallowed by itunes.apple.com robots.txt (Disallow: /*/rss/*), so the data is synthetic, built from the mismatch cases in RESEARCH.md."
   },
-  "title": "REPLACE: the outcome, not the tool",
-  "summary": "REPLACE: 2–3 sentences: the problem, what was built, the headline result",
-  "pitch": "REPLACE: one or two lines for the LinkedIn message, 40 words max",
-  "headlineMetric": "REPLACE: the one number, e.g. median refund wait 3.1 → 1.4 days",
+  "title": "Catch NCB, zero-dep and add-on mismatches before the customer pays",
+  "summary": "Customers find out at claim time that the NCB, zero-dep or renewal add-on they agreed to is not what was issued. I built a SQL and Python scorecard of promised-vs-issued fields with a pre-issuance check (block rules plus a logistic-regression risk score). On synthetic November data it cuts mismatches from 54.3 to 22.1 per 1,000 issued policies.",
+  "pitch": "I built a promised-vs-issued scorecard for car and health renewals: block rules plus a risk score catch 59% of NCB, zero-dep and add-on mismatches before payment, 54.3 to 22.1 per 1,000 policies on synthetic data.",
+  "headlineMetric": "Mismatched policies per 1,000 issued: 54.3 → 22.1 (synthetic November)",
   "skills": [
     "SQL",
-    "Python"
+    "Python",
+    "Logistic regression",
+    "Tableau",
+    "Business analysis",
+    "Product thinking"
   ],
   "intro": {
-    "problem": "REPLACE: what is broken today, one sentence",
-    "evidence": "REPLACE: the public evidence, one sentence",
-    "solution": "REPLACE: what this prototype does, one sentence",
-    "tryFirst": "REPLACE: the first thing to click or change"
+    "problem": "Car and health customers learn only after paying, often at claim time, that the NCB, zero-dep or add-on they agreed to is not what was issued.",
+    "evidence": "Dated public cases from Oct to Dec 2026: NCB promised 35% but 25% issued, zero-dep agreed but comprehensive issued, a renewal add-on removed without consent, and a Rs1 lakh consumer commission order.",
+    "solution": "A cover check before payment shows what the customer agreed next to what will be issued, and a team scorecard ranks the riskiest proposals for re-confirmation.",
+    "tryFirst": "In the customer view, tap the button under the yellow note, then pay; then tap \"Today\" to see the same case without the check."
   }
 }

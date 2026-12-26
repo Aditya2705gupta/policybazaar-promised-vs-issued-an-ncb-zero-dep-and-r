@@ -2,28 +2,126 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Promised vs issued: an NCB, zero-dep and renewal add-on mismatch scorecard</title>
+  <title>Catch NCB, zero-dep and add-on mismatches before the customer pays</title>
   <style>
-    @page { margin: 18mm; }
-    body { font: 11pt/1.5 Georgia, serif; color: #222; max-width: 680px; margin: 0 auto; }
-    h1 { font-size: 22pt; margin: 0 0 4px; }
-    h2 { font: 600 13pt Helvetica, Arial, sans-serif; margin: 24px 0 6px; }
-    .sub, .note { font: 9pt Helvetica, Arial, sans-serif; color: #666; }
-    table { border-collapse: collapse; width: 100%; font: 9.5pt Helvetica, Arial, sans-serif; }
-    th, td { border-bottom: 1px solid #ddd; padding: 5px 8px; text-align: left; }
+    @page { size: A4; margin: 18mm; }
+    body { font: 10.5pt/1.5 Helvetica, Arial, sans-serif; color: #1b2533; max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 6px; font-weight: 600; }
+    h2 { font-size: 13pt; margin: 22px 0 6px; font-weight: 600; color: #0b5cd5; }
+    p { margin: 0 0 8px; }
+    .sub, .note { font-size: 9pt; color: #5b6676; }
+    .big { font-size: 26pt; color: #0b5cd5; margin: 14px 0 2px; font-variant-numeric: tabular-nums; }
+    table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6px 0 10px; }
+    th, td { border-bottom: 1px solid #dde2e8; padding: 5px 8px; text-align: left; vertical-align: top; }
+    th { color: #5b6676; font-weight: 600; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
     img { max-width: 100%; }
+    .page { page-break-before: always; }
+    ul, ol { margin: 0 0 8px; padding-left: 18px; }
+    li { margin-bottom: 3px; }
+    blockquote { margin: 6px 0 8px; padding-left: 10px; border-left: 3px solid #dde2e8; color: #3b4757; }
   </style>
 </head>
 <body>
-  <h1>Promised vs issued: an NCB, zero-dep and renewal add-on mismatch scorecard</h1>
-  <p class="sub">An independent project on Policybazaar by Aditya Gupta, NSUT. Synthetic data.</p>
-  <h2>Problem</h2><p>REPLACE: problem and public evidence.</p>
-  <h2>The customer</h2><p>REPLACE: who feels it, where in their journey, real quotes.</p>
-  <h2>Product thinking</h2><p>REPLACE: why this first, success and guardrail metrics, smallest version, trade-off.</p>
-  <h2>Approach</h2><p>REPLACE: data, SQL, model, prototype.</p>
-  <h2>Findings</h2><p>REPLACE: numbers from the code, with a table or chart.</p>
-  <h2>Recommendation</h2><p>REPLACE: what to change, who owns it, expected impact, how to test it.</p>
-  <h2>How I used AI</h2><p>REPLACE: what Claude generated, what was checked by hand, one correction.</p>
-  <p class="note">Not affiliated with or endorsed by Policybazaar.</p>
+  <h1>Catch NCB, zero-dep and add-on mismatches before the customer pays</h1>
+  <p class="sub">An independent project on Policybazaar by Aditya Gupta, B.Tech, NSUT. Synthetic data: findings are illustrative, not Policybazaar's or any insurer's numbers. Not affiliated with or endorsed by Policybazaar.</p>
+
+  <p class="big">54.3 → 22.1</p>
+  <p>Car and health renewal policies per 1,000 issued where the NCB, zero-dep, an add-on or the start date differs from what the customer agreed. Today, against a pre-issuance check that blocks on rule hits and re-confirms the riskiest 10% of proposals. In this synthetic November sample of 3,074 proposals, the check catches 99 of 167 mismatched policies (59.3%) before payment, using 370 re-confirmations.</p>
+
+  <h2>The question</h2>
+  <p>Per 1,000 issued policies, how many differ materially from what the customer agreed; where does it happen (insurer x product x field); and how many could a check catch before the customer pays?</p>
+  <p>It is for the motor and health renewal operations and quality teams, the insurer partnerships team (which insurer issues something different from the proposal) and CX/grievance and compliance (each mismatch can become a complaint).</p>
+
+  <h2>Why this problem</h2>
+  <p>Muse's public-web research (RESEARCH.md, problem log rows 4 and 7, 26 Dec 2026) found that in the motor flow the NCB percentage and add-ons are entered by an advisor or a form with no independent check shown before payment, and that health renewal (mobile, OTP, plan and add-ons, pay) shows no old-vs-new comparison. Dated cases:</p>
+  <ul>
+    <li>Trustpilot, 28 Nov 2026: zero-dep agreed, comprehensive issued.</li>
+    <li>Trustpilot, 22 Nov 2026: NCB promised 35%, actual 25%; recovery letter, extra payment, own-damage cover forfeited.</li>
+    <li><a href="https://www.tribuneindia.com/news/ludhiana/policybazaar-in-soup-over-misleading-offer-while-issuing-motor-insurance-to-ludhiana-man/">Tribune, 15 Dec 2026</a>: a consumer commission ordered Rs1 lakh compensation after an enhanced 25% NCB was proposed against 20%, with a wrong previous-policy expiry in the proposal summary (older policy, recent order).</li>
+    <li>Trustpilot, 26 Oct 2026: a health renewal where the Accommodation Benefits add-on was removed without consent and the renewal date moved from 26 to 30 Oct; correction refused.</li>
+    <li>LinkedIn, 24 Oct 2026: policy period changed without consent, with extra premium.</li>
+  </ul>
+  <p>The research found no NCB verification, cover confirmation or renewal diff feature as of 26 Dec 2026.</p>
+
+  <h2>The data</h2>
+  <p>Proposal and issued-policy records are private, so the data is synthetic, generated with a fixed seed (<code>generate_dataset.py</code>) and shaped to the cases above. Insurers are "Insurer A" to "Insurer F". Every error rate is my assumption.</p>
+  <table>
+    <tr><th>Table</th><th>What it holds</th><th class="n">Rows</th></tr>
+    <tr><td>proposals</td><td>Car renewals, car switching insurer, health renewals, Sep to Nov 2026: what was promised and what was entered in the insurer proposal</td><td class="n">9,000</td></tr>
+    <tr><td>policies</td><td>What the insurer issued</td><td class="n">9,000</td></tr>
+    <tr><td>prior_policies</td><td>Earned NCB and whether the check can see it before issuance</td><td class="n">5,930</td></tr>
+    <tr><td>assumptions</td><td>Claim rates and rupee values behind every impact figure</td><td class="n">9</td></tr>
+    <tr><td>risk_scores</td><td>The model's score per proposal (written by <code>model.py</code>)</td><td class="n">9,000</td></tr>
+  </table>
+  <p>A field counts as a <b>material mismatch</b> when the issued NCB is above the earned NCB (recovered at claim time) or below what was promised (overpaid); zero-dep was agreed but not issued; an agreed add-on is missing; or the start date moved.</p>
+
+  <div class="page"></div>
+  <h2>Method</h2>
+  <ul>
+    <li><b>SQL</b> (<code>sql/queries.sql</code>, 8 queries on Neon Postgres): the proposal joins its policy and previous-policy record, a <code>LATERAL VALUES</code> unpivot gives one row per field, and the rupee impact is joined from the assumptions table. On top: a month x product x insurer cube, an insurer x field heatmap with <code>RANK</code>, a month trend with <code>LAG</code>, a rupee Pareto with a running total, an advisor tenure cohort, the capture curve and the flag queue.</li>
+    <li><b>Python</b> (<code>analysis.py</code>): the same detection in pandas. A test checks that the pandas and SQL counts agree field by field.</li>
+    <li><b>Block rules</b> (known before issuance): any entered field differs from what was promised, or the entered NCB is above the NCB on the previous-policy record.</li>
+    <li><b>Risk score</b> (<code>model.py</code>): logistic regression on 12 fields known before issuance, trained on Sep to Oct proposals the rules let through and tested on November. It ranks the mismatches no rule can see: an insurer refusing zero-dep on an older car, a renewal add-on dropped, a start date moved, an NCB with no record. Baseline: a hand rule counting three warning signs.</li>
+    <li><b>Rupee impact</b>: NCB overstated = own-damage premium x NCB gap + 12% claim chance x Rs45,000 average own-damage claim; zero-dep missing = 12% x Rs18,000 depreciation; health add-on missing = 8% x Rs20,000; date moved = premium per day x days; plus a 2% chance x Rs1 lakh compensation (the Tribune order) on every mismatch.</li>
+  </ul>
+
+  <h2>Findings</h2>
+  <img src="chart.png" alt="Line chart: mismatches per 1,000 issued fall from 33.8 with block rules alone to 22.1 at 10% re-confirmed and 12.0 at 20%, against 54.3 today">
+  <ol>
+    <li><b>54.3 of every 1,000 November policies differ from what was agreed</b> (167 of 3,074). By field: NCB 18.9, zero-dep 14.0, dates 12.4 and add-ons 9.8 per 1,000.</li>
+    <li><b>Block rules alone catch 63 (37.7%)</b> and cost 63 re-confirmations: every rule hit in this sample was a real mismatch, because a typed difference from the quote or the NCB record goes straight into the policy.</li>
+    <li><b>The rest is insurer-side drift the proposal cannot show.</b> Re-confirming the riskiest 10% of the month (307 proposals) catches 36 more, leaving 22.1 per 1,000. At 15% (461) it leaves 14.0 and at 20% (614) 12.0: the gain slows after 15%, so 10% and 15% are the settings worth testing.</li>
+    <li><b>NCB carries the money.</b> NCB mismatches are 35% of mismatches over the three months but 59.5% of the expected rupee cost (Rs16.1 lakh of Rs27.0 lakh), because the own-damage claim is at risk. In November the check keeps Rs6.2 lakh of Rs9.1 lakh expected cost off customers, for about Rs11,100 of agent time (Rs30 per re-confirmation, assumed).</li>
+    <li><b>Two insurers drive two fields</b> (Sep to Nov). Insurer A and B issue without zero-dep on 49.2 and 41.9 per 1,000 car policies (next: 7.7); Insurer C drops a health add-on on 27.3 per 1,000 (next: 13.4). This is a partnerships conversation, not an advisor one.</li>
+    <li><b>New advisors who close fast type the most errors</b>: 73.3 entry errors per 1,000 for advisors under 6 months on proposals paid within 2 hours, against 2.1 for self-serve proposals paid later.</li>
+  </ol>
+
+  <div class="page"></div>
+  <h2>The risk score</h2>
+  <table>
+    <tr><th>November test, proposals the rules let through</th><th class="n">Hand rule</th><th class="n">Logistic regression</th></tr>
+    <tr><td>AUC (3,011 proposals, 104 hidden mismatches)</td><td class="n">0.742</td><td class="n">0.802</td></tr>
+    <tr><td>Share of hidden mismatches in the 307 re-confirmed (10% of the month)</td><td class="n">24.0%</td><td class="n">34.6%</td></tr>
+  </table>
+  <p>The model is a logistic regression so ops can read why a proposal scored high. Odds ratios against a proposal without the sign:</p>
+  <table>
+    <tr><th>Sign, known before issuance</th><th class="n">Odds ratio</th></tr>
+    <tr><td>Zero-dep agreed on a car over 5 years old</td><td class="n">10.35</td></tr>
+    <tr><td>Health renewal paid on, or within 1 day of, expiry</td><td class="n">8.34</td></tr>
+    <tr><td>Car switching insurer with no NCB record</td><td class="n">2.43</td></tr>
+    <tr><td>Claim on the previous policy</td><td class="n">1.69</td></tr>
+    <tr><td>Each health add-on on the renewal</td><td class="n">1.59</td></tr>
+    <tr><td>Insurer F (against Insurer A)</td><td class="n">0.36</td></tr>
+  </table>
+  <p>"Advisor under 6 months" gets an odds ratio below 1 (0.86): that is not because new advisors are safe, but because their typing errors are already caught by the block rules, so the model only sees what is left.</p>
+
+  <h2>Recommendation</h2>
+  <ol>
+    <li><b>Add a "Confirm your cover" step before payment for car and health renewals</b>: what the customer agreed next to what will be issued, one line per change, and a button to accept or restore it. Block payment only on NCB, zero-dep, add-ons and dates; warn on the rest. Owner: motor and health renewal product. Expected impact in this sample: 54.3 to 22.1 mismatches per 1,000. Test: shadow mode for 4 weeks (run the check, do not show it, compare flags with complaints and claim-time recoveries), then an A/B test on renewals with complaints per 1,000 and payment completion as the metrics.</li>
+    <li><b>Check the typed NCB against the previous-policy record before the proposal goes to the insurer</b>, for every renewal and for ports where the prior insurer's record can be fetched. Owner: motor operations. In this sample it alone catches 37.7% of mismatches with no false alarms. Test: run it on last quarter's proposals and count NCB recovery letters it would have stopped.</li>
+    <li><b>Share the insurer x field heatmap with insurer partners monthly.</b> Ask Insurer A and B to return a "zero-dep not available" response at quote time for cars over 5 years, and Insurer C to send add-on changes in the renewal notice. Owner: insurer partnerships. Test: the field's rate per 1,000 for that insurer, month on month.</li>
+  </ol>
+
+  <h2>Product thinking</h2>
+  <ul>
+    <li><b>Why this first</b>: every mismatch is measurable from fields the platform already holds (quoted or proposed vs issued), and each has a rupee value: extra premium, cover lost at claim time, compensation, a lost renewal.</li>
+    <li><b>Success metric</b>: mismatches per 1,000 issued policies, by field, and the share caught before issuance. <b>Guardrail</b>: payment completion and time to issue on renewals; a score only flags for a person to re-confirm, it never cancels or reprices a policy.</li>
+    <li><b>Smallest version</b>: the block rules and the review step for car renewals, then the risk score at 10%.</li>
+    <li><b>Trade-off</b>: strict checks slow issuance. Only the four high-impact fields block; re-confirmation is capped at 10% of proposals (370 a month here, 12% of proposals with the rules) and the slider shows what more costs.</li>
+  </ul>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>Synthetic data: the mismatches were planted with my rates, so the catch rates show the method works on cases I designed. Real proposals will be messier.</li>
+    <li>I assume a re-confirmation always finds the mismatch on a flagged proposal; in practice some customers will not answer.</li>
+    <li>Rupee values are expected costs from assumed claim rates and averages, not measured losses.</li>
+    <li>Three months and one test month; the model has 104 hidden mismatches to find, too few for a stable precision.</li>
+    <li>The AI variant (reading the issued policy PDF against the proposal summary) is not built; the check here compares structured fields only.</li>
+  </ul>
+
+  <h2>How I used AI</h2>
+  <p>Claude wrote the first versions of the generator, the SQL, the model and the page. I checked the logic with three hand-built scenarios (an all-clean set, a claim-year NCB with and without a record, a health renewal with two drifts) and a test that pandas and SQL agree. One correction: the SQL block rule came out NULL for health proposals (NULL NCB compared with NULL), so health renewals were never ranked by the risk score and SQL disagreed with pandas at 20% re-confirmed (42 caught against 67). I wrapped the NCB condition in <code>COALESCE(..., false)</code>.</p>
+  <p class="note">Every number in this report comes from <code>analysis.py</code>, <code>model.py</code> and the queries in <code>sql/queries.sql</code> run on Neon Postgres.</p>
 </body>
 </html>

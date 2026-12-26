@@ -1,0 +1,7 @@
+metric,value
+test_proposals,3011.0
+test_mismatches,104.0
+auc_model,0.802
+auc_baseline,0.742
+recall_top10_model,0.346
+recall_top10_baseline,0.24

@@ -1,0 +1,10 @@
+name,value,note
+claim_prob_motor,0.12,share of car policies with an own-damage claim in the year
+avg_od_claim,45000,"average own-damage claim, Rs; at risk when NCB was overstated"
+avg_depreciation_cut,18000,"average depreciation deducted on a claim without zero-dep, Rs"
+claim_prob_health,0.08,share of health policies with a claim in the year
+avg_health_addon_benefit,20000,"average payout an add-on would have made on a claim, Rs"
+avg_motor_addon_benefit,3000,"average payout a car add-on would have made on a claim, Rs"
+compensation_prob,0.02,share of material mismatches that reach a consumer commission
+compensation_rs,100000,"compensation ordered, Rs (Tribune, 15 Dec 2026)"
+reconfirm_cost_rs,30,"one re-confirmation: about 6 minutes of a service agent, Rs"

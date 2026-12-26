@@ -3,7 +3,7 @@
 An independent project on **Policybazaar**, built with public information by Aditya Gupta, B.Tech, NSUT.
 It is not affiliated with or endorsed by Policybazaar.
 
-**Live prototype:** {{LIVE_URL}}  |  **Report:** [report/report.pdf](report/report.pdf)
+**Live prototype:** https://policybazaar-promised-vs-issued-an.vercel.app  |  **Report:** [report/report.pdf](report/report.pdf)
 
 > Synthetic data, generated to match public facts. Findings are illustrative, not the company's real numbers.
 
